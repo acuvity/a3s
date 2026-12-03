@@ -320,7 +320,7 @@ func (o *NamespaceDeletionRecord) DeepCopyInto(out *NamespaceDeletionRecord) {
 	*out = *target.(*NamespaceDeletionRecord)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *NamespaceDeletionRecord) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

@@ -121,7 +121,7 @@ func (o *IssueAzure) DeepCopyInto(out *IssueAzure) {
 	*out = *target.(*IssueAzure)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *IssueAzure) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

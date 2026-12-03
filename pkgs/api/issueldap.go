@@ -124,7 +124,7 @@ func (o *IssueLDAP) DeepCopyInto(out *IssueLDAP) {
 	*out = *target.(*IssueLDAP)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *IssueLDAP) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

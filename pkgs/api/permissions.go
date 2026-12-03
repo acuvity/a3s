@@ -380,7 +380,7 @@ func (o *Permissions) DeepCopyInto(out *Permissions) {
 	*out = *target.(*Permissions)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *Permissions) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

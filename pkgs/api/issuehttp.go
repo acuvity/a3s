@@ -127,7 +127,7 @@ func (o *IssueHTTP) DeepCopyInto(out *IssueHTTP) {
 	*out = *target.(*IssueHTTP)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *IssueHTTP) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

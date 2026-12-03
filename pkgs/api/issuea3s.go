@@ -121,7 +121,7 @@ func (o *IssueA3S) DeepCopyInto(out *IssueA3S) {
 	*out = *target.(*IssueA3S)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *IssueA3S) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

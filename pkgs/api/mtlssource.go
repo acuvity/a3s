@@ -707,7 +707,8 @@ func (o *MTLSSource) DeepCopyInto(out *MTLSSource) {
 	*out = *target.(*MTLSSource)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
+// Transient attributes are skipped and need to be validated separately with ValidateTransient.
 func (o *MTLSSource) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)
@@ -781,6 +782,68 @@ func (o *MTLSSource) Validate() error {
 	// Custom object validation.
 	if err := ValidateMTLSSource(o); err != nil {
 		errors = errors.Append(err)
+	}
+
+	if len(requiredErrors) > 0 {
+		return requiredErrors
+	}
+
+	if len(errors) > 0 {
+		return errors
+	}
+
+	return nil
+}
+
+// ValidateTransient validates the transient attributes, nested ones included,
+// and records it in r if not nil. Call it once the object is complete.
+func (o *MTLSSource) ValidateTransient(r elemental.TransientValidationRecorder) error {
+
+	elemental.ResetDefaultForZeroValues(o)
+
+	if r != nil {
+		r.RecordTransientValidation()
+	}
+
+	return o.validateTransient(true)
+}
+
+// ValidateTransientValues only validates the transient attributes that are set.
+func (o *MTLSSource) ValidateTransientValues() error {
+
+	elemental.ResetDefaultForZeroValues(o)
+
+	return o.validateTransient(false)
+}
+
+func (o *MTLSSource) validateTransient(withRequired bool) error {
+
+	errors := elemental.Errors{}
+	requiredErrors := elemental.Errors{}
+
+	if o.CiscoDuoApplicationCredentials != nil {
+		if err := o.CiscoDuoApplicationCredentials.validateTransient(withRequired); err != nil {
+			elemental.InjectAttributePath(err, "ciscoDuoApplicationCredentials")
+			errors = errors.Append(err)
+		}
+	}
+	if o.EntraApplicationCredentials != nil {
+		if err := o.EntraApplicationCredentials.validateTransient(withRequired); err != nil {
+			elemental.InjectAttributePath(err, "entraApplicationCredentials")
+			errors = errors.Append(err)
+		}
+	}
+	if o.GoogleWorkspaceApplicationCredentials != nil {
+		if err := o.GoogleWorkspaceApplicationCredentials.validateTransient(withRequired); err != nil {
+			elemental.InjectAttributePath(err, "googleWorkspaceApplicationCredentials")
+			errors = errors.Append(err)
+		}
+	}
+	if o.OktaApplicationCredentials != nil {
+		if err := o.OktaApplicationCredentials.validateTransient(withRequired); err != nil {
+			elemental.InjectAttributePath(err, "oktaApplicationCredentials")
+			errors = errors.Append(err)
+		}
 	}
 
 	if len(requiredErrors) > 0 {

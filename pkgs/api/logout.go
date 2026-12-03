@@ -229,7 +229,7 @@ func (o *Logout) DeepCopyInto(out *Logout) {
 	*out = *target.(*Logout)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *Logout) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

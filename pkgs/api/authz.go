@@ -297,7 +297,7 @@ func (o *Authz) DeepCopyInto(out *Authz) {
 	*out = *target.(*Authz)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *Authz) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

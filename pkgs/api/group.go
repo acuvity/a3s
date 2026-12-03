@@ -529,7 +529,7 @@ func (o *Group) DeepCopyInto(out *Group) {
 	*out = *target.(*Group)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *Group) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

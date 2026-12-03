@@ -513,7 +513,7 @@ func (o *OAuthApplication) DeepCopyInto(out *OAuthApplication) {
 	*out = *target.(*OAuthApplication)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *OAuthApplication) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

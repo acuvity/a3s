@@ -137,7 +137,7 @@ func (o *IssueOIDC) DeepCopyInto(out *IssueOIDC) {
 	*out = *target.(*IssueOIDC)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *IssueOIDC) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

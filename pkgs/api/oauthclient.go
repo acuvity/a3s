@@ -525,7 +525,7 @@ func (o *OAuthClient) DeepCopyInto(out *OAuthClient) {
 	*out = *target.(*OAuthClient)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *OAuthClient) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

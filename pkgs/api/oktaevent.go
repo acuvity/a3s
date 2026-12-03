@@ -243,7 +243,7 @@ func (o *OktaEvent) DeepCopyInto(out *OktaEvent) {
 	*out = *target.(*OktaEvent)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *OktaEvent) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

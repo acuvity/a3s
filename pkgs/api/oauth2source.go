@@ -605,7 +605,8 @@ func (o *OAuth2Source) DeepCopyInto(out *OAuth2Source) {
 	*out = *target.(*OAuth2Source)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
+// Transient attributes are skipped and need to be validated separately with ValidateTransient.
 func (o *OAuth2Source) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)
@@ -646,6 +647,51 @@ func (o *OAuth2Source) Validate() error {
 
 	if err := elemental.ValidateStringInList("provider", string(o.Provider), []string{"Github", "Gitlab", "Huggingface", "Google"}, false); err != nil {
 		errors = errors.Append(err)
+	}
+
+	if len(requiredErrors) > 0 {
+		return requiredErrors
+	}
+
+	if len(errors) > 0 {
+		return errors
+	}
+
+	return nil
+}
+
+// ValidateTransient validates the transient attributes, nested ones included,
+// and records it in r if not nil. Call it once the object is complete.
+func (o *OAuth2Source) ValidateTransient(r elemental.TransientValidationRecorder) error {
+
+	elemental.ResetDefaultForZeroValues(o)
+
+	if r != nil {
+		r.RecordTransientValidation()
+	}
+
+	return o.validateTransient(true)
+}
+
+// ValidateTransientValues only validates the transient attributes that are set.
+func (o *OAuth2Source) ValidateTransientValues() error {
+
+	elemental.ResetDefaultForZeroValues(o)
+
+	return o.validateTransient(false)
+}
+
+func (o *OAuth2Source) validateTransient(withRequired bool) error {
+
+	errors := elemental.Errors{}
+	requiredErrors := elemental.Errors{}
+
+	if withRequired {
+
+		if err := elemental.ValidateRequiredString("clientSecret", o.ClientSecret); err != nil {
+			requiredErrors = requiredErrors.Append(err)
+		}
+
 	}
 
 	if len(requiredErrors) > 0 {

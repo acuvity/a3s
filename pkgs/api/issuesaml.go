@@ -137,7 +137,7 @@ func (o *IssueSAML) DeepCopyInto(out *IssueSAML) {
 	*out = *target.(*IssueSAML)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *IssueSAML) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)

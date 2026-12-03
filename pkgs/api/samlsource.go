@@ -626,7 +626,7 @@ func (o *SAMLSource) DeepCopyInto(out *SAMLSource) {
 	*out = *target.(*SAMLSource)
 }
 
-// Validate valides the current information stored into the structure.
+// Validate validates the current information stored into the structure.
 func (o *SAMLSource) Validate() error {
 
 	elemental.ResetDefaultForZeroValues(o)
