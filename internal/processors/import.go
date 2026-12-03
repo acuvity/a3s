@@ -40,6 +40,9 @@ func (p *ImportProcessor) ProcessCreate(bctx bahamut.Context) error {
 	req := bctx.InputData().(*api.Import)
 	ns := bctx.Request().Namespace
 
+	// Objects are written through the API, whose processors validate them.
+	bctx.SetTransientValidationDelegated(true)
+
 	values := []elemental.Identifiables{
 		req.LDAPSources,
 		req.OIDCSources,
@@ -115,6 +118,7 @@ func (p *ImportProcessor) ProcessCreate(bctx bahamut.Context) error {
 			deleteMode,
 			updateMode,
 			p.hasher,
+			importing.OptionTransientValidationDelegated(),
 		); err != nil {
 			return err
 		}

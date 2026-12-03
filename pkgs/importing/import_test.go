@@ -33,6 +33,8 @@ func (h testHasher) Hash(z sharder.Shardable) error {
 		key = a.Name
 	case *testmodel.List:
 		key = a.Name
+	case *api.OIDCSource:
+		key = a.Name
 	}
 	z.SetZHash(int(murmur3.Sum64([]byte(key)) & 0x7FFFFFFFFFFFFFFF)) // #nosec G115
 	return nil
@@ -1461,4 +1463,140 @@ func TestImport(t *testing.T) {
 		})
 	})
 
+}
+
+func TestImportTransientValidation(t *testing.T) {
+
+	Convey("Given a manipulator", t, func() {
+
+		m := maniptest.NewTestManipulator()
+
+		var created, updated, deleted []elemental.Identifiable
+		m.MockCreate(t, func(_ manipulate.Context, object elemental.Identifiable) error {
+			created = append(created, object)
+			return nil
+		})
+		m.MockUpdate(t, func(_ manipulate.Context, object elemental.Identifiable) error {
+			updated = append(updated, object)
+			return nil
+		})
+		m.MockDelete(t, func(_ manipulate.Context, object elemental.Identifiable) error {
+			deleted = append(deleted, object)
+			return nil
+		})
+
+		existing := func(sources ...*api.OIDCSource) {
+			m.MockRetrieveMany(t, func(_ manipulate.Context, dest elemental.Identifiables) error {
+				for _, s := range sources {
+					*dest.(*api.OIDCSourcesList) = append(*dest.(*api.OIDCSourcesList), s)
+				}
+				return nil
+			})
+		}
+
+		source := func(name string, secret string) *api.OIDCSource {
+			s := api.NewOIDCSource()
+			s.Name = name
+			s.ClientSecret = secret
+			return s
+		}
+
+		Convey("When I import an object missing a required transient attribute", func() {
+
+			existing(&api.OIDCSource{ID: "1", Name: "stale", Namespace: "/ns", ImportHash: "stale", ImportLabel: "label"})
+
+			err := Import(context.Background(), api.Manager(), m, m, "/ns", "label",
+				api.OIDCSourcesList{source("a", "secret"), source("b", "")}, false, false, nil)
+
+			Convey("Then it should fail without deleting nor creating anything", func() {
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldEqual, "invalid oidcsource 'b': error 422 (elemental): Validation Error: Attribute 'clientSecret' is required")
+				So(deleted, ShouldBeEmpty)
+				So(created, ShouldBeEmpty)
+			})
+		})
+
+		Convey("When I import valid objects", func() {
+
+			existing()
+
+			err := Import(context.Background(), api.Manager(), m, m, "/ns", "label",
+				api.OIDCSourcesList{source("a", "secret")}, false, false, nil)
+
+			Convey("Then they should be created", func() {
+				So(err, ShouldBeNil)
+				So(len(created), ShouldEqual, 1)
+			})
+		})
+
+		Convey("When I import an object missing a required transient attribute with the validation delegated", func() {
+
+			existing()
+
+			err := Import(context.Background(), api.Manager(), m, m, "/ns", "label",
+				api.OIDCSourcesList{source("b", "")}, false, false, nil, OptionTransientValidationDelegated())
+
+			Convey("Then it should be created, and validated by the API", func() {
+				So(err, ShouldBeNil)
+				So(len(created), ShouldEqual, 1)
+			})
+		})
+
+		Convey("When I import in update mode an existing object without its secret", func() {
+
+			existing(&api.OIDCSource{ID: "1", Name: "a", Namespace: "/ns", ClientSecret: "stored", ImportHash: "stale", ImportLabel: "label"})
+
+			err := Import(context.Background(), api.Manager(), m, m, "/ns", "label",
+				api.OIDCSourcesList{source("a", "")}, false, true, testHasher{})
+
+			Convey("Then it should be updated with the stored secret backported", func() {
+				So(err, ShouldBeNil)
+				So(len(updated), ShouldEqual, 1)
+				So(updated[0].(*api.OIDCSource).ClientSecret, ShouldEqual, "stored")
+			})
+		})
+
+		Convey("When I import in update mode an existing object without its secret and nothing stored", func() {
+
+			existing(&api.OIDCSource{ID: "1", Name: "a", Namespace: "/ns", ImportHash: "stale", ImportLabel: "label"})
+
+			err := Import(context.Background(), api.Manager(), m, m, "/ns", "label",
+				api.OIDCSourcesList{source("a", "")}, false, true, testHasher{})
+
+			Convey("Then it should fail without updating", func() {
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "Attribute 'clientSecret' is required")
+				So(updated, ShouldBeEmpty)
+			})
+		})
+
+		Convey("When I import in update mode a new object without its secret", func() {
+
+			existing()
+
+			err := Import(context.Background(), api.Manager(), m, m, "/ns", "label",
+				api.OIDCSourcesList{source("a", "")}, false, true, testHasher{})
+
+			Convey("Then it should fail without creating", func() {
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "Attribute 'clientSecret' is required")
+				So(created, ShouldBeEmpty)
+			})
+		})
+
+		Convey("When I import in update mode an object moved to another namespace without its secret", func() {
+
+			existing(&api.OIDCSource{ID: "1", Name: "a", Namespace: "/ns/other", ClientSecret: "stored", ImportHash: "stale", ImportLabel: "label"})
+
+			err := Import(context.Background(), api.Manager(), m, m, "/ns", "label",
+				api.OIDCSourcesList{source("a", "")}, false, true, testHasher{})
+
+			Convey("Then it should fail without deleting the existing object", func() {
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldContainSubstring, "Attribute 'clientSecret' is required")
+				So(deleted, ShouldBeEmpty)
+				So(created, ShouldBeEmpty)
+			})
+		})
+	})
 }

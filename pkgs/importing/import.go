@@ -47,6 +47,9 @@ import (
 //
 // sm is a system-level manipulator used only for read operations (checking
 // for pre-existing objects). All write operations use m.
+//
+// Transient attributes are validated before writing, unless
+// OptionTransientValidationDelegated is given.
 func Import(
 	ctx context.Context,
 	manager elemental.ModelManager,
@@ -58,7 +61,13 @@ func Import(
 	removeMode bool,
 	updateMode bool,
 	hasher sharder.Hasher,
+	options ...Option,
 ) error {
+
+	cfg := config{}
+	for _, o := range options {
+		o(&cfg)
+	}
 
 	if namespace == "" {
 		return fmt.Errorf("namespace must not be empty")
@@ -141,25 +150,42 @@ func Import(
 
 		if updateMode {
 
-			if err := updateImport(ctx, currentObjects, objects, manager, m, namespace, label, hasher); err != nil {
+			if err := updateImport(ctx, currentObjects, objects, manager, m, namespace, label, hasher, cfg); err != nil {
 				return fmt.Errorf("unable to update objects: %w", err)
 			}
 
 		} else {
 
-			// Then, we delete all the existing objects that have a hash
-			// that is not matching any of the imported objects.
-			// We also delete from the list of objects to import all the
-			// ones that have a matching hash, since they did not change.
-			for _, o := range currentObjects.List() {
+			// Then, we skip the unchanged objects and collect the stale ones.
+			currentList := currentObjects.List()
+			stale := make([]elemental.Identifiable, 0, len(currentList))
+			for _, o := range currentList {
 
-				obj := o.(Importable)
-				h := obj.GetImportHash()
+				h := o.(Importable).GetImportHash()
 
 				if _, ok := hashed[h]; ok {
 					delete(hashed, h)
 					continue
 				}
+
+				stale = append(stale, o)
+			}
+
+			// Validate before deleting anything, so an invalid import changes nothing.
+			for _, obj := range lst {
+
+				if _, ok := hashed[obj.(Importable).GetImportHash()]; !ok {
+					continue
+				}
+
+				if err := cfg.validateTransient(obj); err != nil {
+					return err
+				}
+			}
+
+			for _, o := range stale {
+
+				obj := o.(Importable)
 
 				if err := m.Delete(
 					manipulate.NewContext(
@@ -210,7 +236,7 @@ func Import(
 // It preserves the identifier of the existing object and backports unexposed fields from the existing object to the incoming one.
 // If not found, it creates the incoming object. If the incoming object resolves to a different namespace than the existing one,
 // it deletes the existing object and creates the incoming one in the new namespace.
-func updateImport(ctx context.Context, currentObjects elemental.Identifiables, objects elemental.Identifiables, manager elemental.ModelManager, m manipulate.Manipulator, namespace string, label string, hasher sharder.Hasher) error {
+func updateImport(ctx context.Context, currentObjects elemental.Identifiables, objects elemental.Identifiables, manager elemental.ModelManager, m manipulate.Manipulator, namespace string, label string, hasher sharder.Hasher, cfg config) error {
 
 	existingByZhash := make(map[int]Importable)
 	for _, o := range currentObjects.List() {
@@ -250,6 +276,9 @@ func updateImport(ctx context.Context, currentObjects elemental.Identifiables, o
 
 		existing, ok := existingByZhash[objZhash]
 		if !ok {
+			if err := cfg.validateTransient(incomingObj); err != nil {
+				return err
+			}
 			slog.Debug("import by zhash: creating", "identity", incomingObj.Identity().Name, "zhash", objZhash, "namespace", ns, "hash", newObjHash)
 			incomingObj.SetNamespace("")
 			if err := m.Create(
@@ -266,6 +295,9 @@ func updateImport(ctx context.Context, currentObjects elemental.Identifiables, o
 		// than where the existing object currently lives, we cannot
 		// update it in place.
 		if existing.GetNamespace() != ns {
+			if err := cfg.validateTransient(incomingObj); err != nil {
+				return err
+			}
 			if err := m.Delete(
 				manipulate.NewContext(
 					ctx,
@@ -309,6 +341,10 @@ func updateImport(ctx context.Context, currentObjects elemental.Identifiables, o
 				elemental.BackportUnexposedFields(src, dst)
 				backportReadOnlyFields(src, dst)
 			}
+		}
+
+		if err := cfg.validateTransient(incomingObj); err != nil {
+			return err
 		}
 
 		if err := m.Update(
