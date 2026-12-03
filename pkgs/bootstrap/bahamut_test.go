@@ -61,8 +61,8 @@ func (testModelManager) DetachedFromString(string) any       { return nil }
 
 func TestConfigureBahamutWithMinimalConfig(t *testing.T) {
 	opts := ConfigureBahamut(context.Background(), struct{}{}, testPubSubClient{}, nil, nil, nil, nil, nil)
-	if len(opts) != 8 {
-		t.Fatalf("expected 8 default options, got %d", len(opts))
+	if len(opts) != 9 {
+		t.Fatalf("expected 9 default options, got %d", len(opts))
 	}
 }
 
@@ -105,8 +105,8 @@ func TestConfigureBahamutWithOptionalSettings(t *testing.T) {
 	}
 
 	opts := ConfigureBahamut(context.Background(), cfg, testPubSubClient{}, nil, nil, nil, nil, nil)
-	if len(opts) != 18 {
-		t.Fatalf("expected 18 options with optional settings enabled, got %d", len(opts))
+	if len(opts) != 19 {
+		t.Fatalf("expected 19 options with optional settings enabled, got %d", len(opts))
 	}
 }
 

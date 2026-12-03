@@ -44,6 +44,7 @@ func ConfigureBahamut(
 		bahamut.OptOpentracingTracer(opentracing.GlobalTracer()),
 		bahamut.OptDisableCompression(),
 		bahamut.OptHTTPLogger(l),
+		bahamut.OptTransientValidationEnforcement(bahamut.TransientValidationEnforcementFail),
 	}
 
 	cs := structs.New(cfg)
