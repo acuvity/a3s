@@ -615,3 +615,164 @@ func TestInfo(t *testing.T) {
 		})
 	})
 }
+
+func TestCreateTransientValidation(t *testing.T) {
+
+	Convey("Given I have a bahamut context and a manipulator", t, func() {
+
+		bctx := bahamut.NewMockContext(context.Background())
+		bctx.MockRequest = &elemental.Request{Namespace: "/hello"}
+		m := maniptest.NewTestManipulator()
+
+		var created bool
+		m.MockCreate(t, func(manipulate.Context, elemental.Identifiable) error {
+			created = true
+			return nil
+		})
+
+		var preWriteHookCalled bool
+		hook := OptionPreWriteHook(func(elemental.Identifiable, elemental.Identifiable) error {
+			preWriteHookCalled = true
+			return nil
+		})
+
+		Convey("When a required transient attribute is missing", func() {
+
+			err := Create(bctx, m, api.NewOIDCSource(), hook)
+
+			Convey("Then it should fail before the pre write hook and record the validation", func() {
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldEqual, "error 422 (elemental): Validation Error: Attribute 'clientSecret' is required")
+				So(bctx.MockTransientValidationRecorded, ShouldBeTrue)
+				So(preWriteHookCalled, ShouldBeFalse)
+				So(created, ShouldBeFalse)
+			})
+		})
+
+		Convey("When the transient attributes are valid", func() {
+
+			obj := api.NewOIDCSource()
+			obj.ClientSecret = "secret"
+
+			err := Create(bctx, m, obj, hook)
+
+			Convey("Then it should be created and the validation recorded", func() {
+				So(err, ShouldBeNil)
+				So(bctx.MockTransientValidationRecorded, ShouldBeTrue)
+				So(preWriteHookCalled, ShouldBeTrue)
+				So(created, ShouldBeTrue)
+			})
+		})
+
+		Convey("When the transient validation is delegated", func() {
+
+			bctx.SetTransientValidationDelegated(true)
+
+			err := Create(bctx, m, api.NewOIDCSource(), hook)
+
+			Convey("Then it should not validate nor record anything", func() {
+				So(err, ShouldBeNil)
+				So(bctx.MockTransientValidationRecorded, ShouldBeFalse)
+				So(created, ShouldBeTrue)
+			})
+		})
+
+		Convey("When the object has no transient constraints", func() {
+
+			err := Create(bctx, m, api.NewNamespace())
+
+			Convey("Then nothing should be recorded", func() {
+				So(err, ShouldBeNil)
+				So(bctx.MockTransientValidationRecorded, ShouldBeFalse)
+			})
+		})
+	})
+}
+
+func TestUpdateTransientValidation(t *testing.T) {
+
+	Convey("Given I have a bahamut context and a manipulator", t, func() {
+
+		bctx := bahamut.NewMockContext(context.Background())
+		bctx.MockRequest = &elemental.Request{Namespace: "/hello", ObjectID: "xyz"}
+		m := maniptest.NewTestManipulator()
+
+		var updated elemental.Identifiable
+		m.MockUpdate(t, func(_ manipulate.Context, object elemental.Identifiable) error {
+			updated = object
+			return nil
+		})
+
+		var preWriteHookCalled bool
+		hook := OptionPreWriteHook(func(elemental.Identifiable, elemental.Identifiable) error {
+			preWriteHookCalled = true
+			return nil
+		})
+
+		stored := api.NewOIDCSource()
+		stored.ID = "xyz"
+		stored.ClientSecret = "stored"
+
+		Convey("When the secret is omitted and a value is stored", func() {
+
+			bctx.SetOriginalData(stored)
+			obj := api.NewOIDCSource()
+
+			err := Update(bctx, m, obj, hook)
+
+			Convey("Then the stored value should be backported before the validation", func() {
+				So(err, ShouldBeNil)
+				So(bctx.MockTransientValidationRecorded, ShouldBeTrue)
+				So(updated.(*api.OIDCSource).ClientSecret, ShouldEqual, "stored")
+				So(preWriteHookCalled, ShouldBeTrue)
+			})
+		})
+
+		Convey("When the secret is given", func() {
+
+			bctx.SetOriginalData(stored)
+			obj := api.NewOIDCSource()
+			obj.ClientSecret = "new"
+
+			err := Update(bctx, m, obj, hook)
+
+			Convey("Then the given value should be kept", func() {
+				So(err, ShouldBeNil)
+				So(updated.(*api.OIDCSource).ClientSecret, ShouldEqual, "new")
+			})
+		})
+
+		Convey("When the secret is omitted and nothing is stored", func() {
+
+			empty := api.NewOIDCSource()
+			empty.ID = "xyz"
+			bctx.SetOriginalData(empty)
+
+			err := Update(bctx, m, api.NewOIDCSource(), hook)
+
+			Convey("Then it should fail before the pre write hook", func() {
+				So(err, ShouldNotBeNil)
+				So(err.Error(), ShouldEqual, "error 422 (elemental): Validation Error: Attribute 'clientSecret' is required")
+				So(bctx.MockTransientValidationRecorded, ShouldBeTrue)
+				So(preWriteHookCalled, ShouldBeFalse)
+				So(updated, ShouldBeNil)
+			})
+		})
+
+		Convey("When the transient validation is delegated", func() {
+
+			empty := api.NewOIDCSource()
+			empty.ID = "xyz"
+			bctx.SetOriginalData(empty)
+			bctx.SetTransientValidationDelegated(true)
+
+			err := Update(bctx, m, api.NewOIDCSource(), hook)
+
+			Convey("Then it should not validate nor record anything", func() {
+				So(err, ShouldBeNil)
+				So(bctx.MockTransientValidationRecorded, ShouldBeFalse)
+				So(updated, ShouldNotBeNil)
+			})
+		})
+	})
+}

@@ -20,6 +20,7 @@ type Timeable interface {
 }
 
 // Create performs the basic create operation.
+// Transient attributes are validated before the pre write hook, unless delegated.
 func Create(bctx bahamut.Context, m manipulate.Manipulator, obj elemental.Identifiable, opts ...Option) error {
 
 	cfg := cfg{}
@@ -31,6 +32,10 @@ func Create(bctx bahamut.Context, m manipulate.Manipulator, obj elemental.Identi
 		if err := elemental.ValidateAdvancedSpecification(as, nil, elemental.OperationCreate); err != nil {
 			return err
 		}
+	}
+
+	if err := validateTransient(bctx, obj); err != nil {
+		return err
 	}
 
 	if n, ok := obj.(elemental.Namespaceable); ok {
@@ -111,6 +116,20 @@ func Retrieve(bctx bahamut.Context, m manipulate.Manipulator, obj elemental.Iden
 	return nil
 }
 
+func validateTransient(bctx bahamut.Context, obj elemental.Identifiable) error {
+
+	if bctx.TransientValidationDelegated() {
+		return nil
+	}
+
+	tv, ok := obj.(elemental.TransientValidator)
+	if !ok {
+		return nil
+	}
+
+	return tv.ValidateTransient(bctx)
+}
+
 func newIdentifiable(obj elemental.Identifiable) elemental.Identifiable {
 
 	objType := reflect.TypeOf(obj).Elem()
@@ -120,6 +139,8 @@ func newIdentifiable(obj elemental.Identifiable) elemental.Identifiable {
 }
 
 // Update performs the basic update operation.
+// Transient attributes are validated after the backport and before the pre
+// write hook, unless delegated.
 func Update(bctx bahamut.Context, m manipulate.Manipulator, obj elemental.Identifiable, opts ...Option) error {
 
 	cfg := cfg{}
@@ -159,6 +180,10 @@ func Update(bctx bahamut.Context, m manipulate.Manipulator, obj elemental.Identi
 		); err != nil {
 			return err
 		}
+	}
+
+	if err := validateTransient(bctx, obj); err != nil {
+		return err
 	}
 
 	if tobj, ok := obj.(Timeable); ok {
