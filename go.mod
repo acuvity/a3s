@@ -3,8 +3,8 @@ module go.acuvity.ai/a3s
 go 1.26.1
 
 require (
-	go.acuvity.ai/bahamut v0.0.0-20261120190619-f327810347dd
-	go.acuvity.ai/elemental v0.0.0-20261120184735-b1ca70ebbbc7
+	go.acuvity.ai/bahamut v0.0.0-20261204190816-c38a4b310ba0
+	go.acuvity.ai/elemental v0.0.0-20261203220740-33acad3ac7da
 	go.acuvity.ai/manipulate v0.0.0-20261120190559-4c3d5973792f
 	go.acuvity.ai/regolithe v0.0.0-20260723001905-94d204bf1aa4 // indirect
 	go.acuvity.ai/tg v1.0.1-0.20260708162706-306a91e4d7dd
