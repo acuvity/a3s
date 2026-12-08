@@ -65,7 +65,7 @@ func TestJWKSCrud(t *testing.T) {
 					ecdsakey := cert1.PublicKey.(*ecdsa.PublicKey)
 					So(kk.KID, ShouldEqual, kid1)
 					So(kk.Use, ShouldEqual, "sig")
-					So(kk.Curve(), ShouldResemble, elliptic.P256())
+					So(kk.Curve(), ShouldResemble, ecdsakey.Curve)
 					So(kk.KTY, ShouldEqual, "EC")
 					So(kk.x.String(), ShouldEqual, ecdsakey.X.String())
 					So(kk.y.String(), ShouldEqual, ecdsakey.Y.String())

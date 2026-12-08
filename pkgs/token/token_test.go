@@ -2,6 +2,10 @@ package token
 
 import (
 	"crypto"
+	"crypto/ecdsa"
+	"crypto/ed25519"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/json"
@@ -269,8 +273,13 @@ func TestParse(t *testing.T) {
 		Convey("When I call Parse on a token missing the @source:type claim", func() {
 
 			// Overwrite the test token
+			method, err := SigningMethod(key)
+			if err != nil {
+				panic(err)
+			}
+
 			claims := jwt.NewWithClaims(
-				jwt.SigningMethodES256,
+				method,
 				jwt.MapClaims{
 					"iss": "iss2",
 				},
@@ -395,8 +404,13 @@ func TestParseUnverified(t *testing.T) {
 		Convey("When I call ParseUnverified on a token missing the @source:type claim", func() {
 
 			// Overwrite the test token
+			method, err := SigningMethod(key)
+			if err != nil {
+				panic(err)
+			}
+
 			claims := jwt.NewWithClaims(
-				jwt.SigningMethodES256,
+				method,
 				jwt.MapClaims{
 					"iss": "iss2",
 				},
@@ -516,6 +530,63 @@ func TestIdentityToken_JWTOnlyAddsDerivedClaims(t *testing.T) {
 			So(parsed.Identity, ShouldNotBeEmpty)
 			parsed.StripDerivedClaims()
 			So(parsed.Identity, ShouldBeEmpty)
+		})
+	})
+}
+
+func TestSigningMethod(t *testing.T) {
+
+	Convey("Given an ECDSA key on a supported curve", t, func() {
+
+		Convey("A P-256 key should sign ES256", func() {
+			key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+			So(err, ShouldBeNil)
+
+			method, err := SigningMethod(key)
+			So(err, ShouldBeNil)
+			So(method.Alg(), ShouldEqual, "ES256")
+		})
+
+		Convey("A P-384 key should sign ES384", func() {
+			key, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
+			So(err, ShouldBeNil)
+
+			method, err := SigningMethod(key)
+			So(err, ShouldBeNil)
+			So(method.Alg(), ShouldEqual, "ES384")
+		})
+
+		Convey("A P-521 key should sign ES512", func() {
+			key, err := ecdsa.GenerateKey(elliptic.P521(), rand.Reader)
+			So(err, ShouldBeNil)
+
+			method, err := SigningMethod(key)
+			So(err, ShouldBeNil)
+			So(method.Alg(), ShouldEqual, "ES512")
+		})
+	})
+
+	Convey("Given a key without a supported ECDSA curve", t, func() {
+
+		Convey("A P-224 key should fail", func() {
+			key, err := ecdsa.GenerateKey(elliptic.P224(), rand.Reader)
+			So(err, ShouldBeNil)
+
+			method, err := SigningMethod(key)
+			So(method, ShouldBeNil)
+			So(err, ShouldNotBeNil)
+		})
+
+		Convey("A non ECDSA key should fail", func() {
+			method, err := SigningMethod(ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize)))
+			So(method, ShouldBeNil)
+			So(err, ShouldNotBeNil)
+		})
+
+		Convey("A nil key should fail", func() {
+			method, err := SigningMethod(nil)
+			So(method, ShouldBeNil)
+			So(err, ShouldNotBeNil)
 		})
 	})
 }

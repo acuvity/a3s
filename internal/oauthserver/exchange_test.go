@@ -1,6 +1,7 @@
 package oauthserver
 
 import (
+	"crypto/elliptic"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -326,7 +327,7 @@ func TestOAuthTokenExchangeRejectsUnacceptableSubjectTokens(t *testing.T) {
 	fixture := newTokenExchangeFixture(t)
 
 	foreignJWKS := token.NewJWKS()
-	foreignCert, foreignKey := makeTestECCert(t)
+	foreignCert, foreignKey := makeTestECCert(t, elliptic.P256())
 	if err := foreignJWKS.AppendWithPrivate(foreignCert, foreignKey); err != nil {
 		t.Fatalf("AppendWithPrivate() error = %v", err)
 	}
@@ -623,7 +624,7 @@ func newTokenExchangeFixture(t *testing.T) *tokenExchangeFixture {
 	t.Helper()
 
 	jwks := token.NewJWKS()
-	cert, key := makeTestECCert(t)
+	cert, key := makeTestECCert(t, elliptic.P256())
 	if err := jwks.AppendWithPrivate(cert, key); err != nil {
 		t.Fatalf("AppendWithPrivate() error = %v", err)
 	}

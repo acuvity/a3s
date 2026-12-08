@@ -185,10 +185,10 @@ func (*fakeManipulator) Count(manipulate.Context, elemental.Identity) (int, erro
 	return 0, errors.New("not implemented")
 }
 
-func makeTestECCert(t *testing.T) (*x509.Certificate, crypto.PrivateKey) {
+func makeTestECCert(t *testing.T, curve elliptic.Curve) (*x509.Certificate, crypto.PrivateKey) {
 	t.Helper()
 
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	key, err := ecdsa.GenerateKey(curve, rand.Reader)
 	if err != nil {
 		t.Fatalf("ecdsa.GenerateKey() error = %v", err)
 	}

@@ -40,12 +40,16 @@ func getECCert() (*x509.Certificate, crypto.PrivateKey) {
 	return cert, key
 }
 
-func makeToken(claims *token.IdentityToken, signMethod jwt.SigningMethod, key crypto.PrivateKey, kid string) string {
+func makeToken(claims *token.IdentityToken, key crypto.PrivateKey, kid string) string {
 	if claims.Issuer == "" {
 		claims.Issuer = "iss"
 	}
 	claims.Audience = jwt.ClaimStrings{"aud"}
-	token := jwt.NewWithClaims(signMethod, claims)
+	method, err := token.SigningMethod(key)
+	if err != nil {
+		panic(err)
+	}
+	token := jwt.NewWithClaims(method, claims)
 	token.Header["kid"] = kid
 	t, err := token.SignedString(key)
 	if err != nil {
@@ -93,7 +97,6 @@ func TestCommonAuth(t *testing.T) {
 
 			token := makeToken(
 				&token.IdentityToken{Identity: []string{"color=blue", "@source:type=test"}},
-				jwt.SigningMethodES256,
 				k,
 				kid1,
 			)
@@ -113,7 +116,6 @@ func TestCommonAuth(t *testing.T) {
 					RegisteredClaims: jwt.RegisteredClaims{Issuer: iss},
 					Identity:         []string{"color=blue", "@source:type=test"},
 				},
-				jwt.SigningMethodES256,
 				k,
 				kid1,
 			)
@@ -129,7 +131,6 @@ func TestCommonAuth(t *testing.T) {
 
 			token := makeToken(
 				&token.IdentityToken{Identity: []string{"color=blue", "@source:type=test"}, Refresh: true},
-				jwt.SigningMethodES256,
 				k,
 				kid1,
 			)
@@ -146,7 +147,6 @@ func TestCommonAuth(t *testing.T) {
 
 			token := makeToken(
 				&token.IdentityToken{Identity: []string{"color=blue", "@source:type=test"}},
-				jwt.SigningMethodES256,
 				k2,
 				kid1,
 			)
@@ -202,7 +202,6 @@ func TestAuthenticateSession(t *testing.T) {
 			session := bahamut.NewMockSession()
 			session.MockToken = makeToken(
 				&token.IdentityToken{Identity: []string{"color=blue", "@source:type=test"}},
-				jwt.SigningMethodES256,
 				k,
 				kid1,
 			)
@@ -221,7 +220,6 @@ func TestAuthenticateSession(t *testing.T) {
 					Name: "x-a3s-token",
 					Value: makeToken(
 						&token.IdentityToken{Identity: []string{"color=blue", "@source:type=test"}},
-						jwt.SigningMethodES256,
 						k,
 						kid1,
 					),
@@ -239,7 +237,6 @@ func TestAuthenticateSession(t *testing.T) {
 			session := bahamut.NewMockSession()
 			session.MockToken = makeToken(
 				&token.IdentityToken{Identity: []string{"color=blue", "@source:type=test"}},
-				jwt.SigningMethodES256,
 				k2,
 				kid1,
 			)
@@ -287,7 +284,6 @@ func TestAuthenticateRequest(t *testing.T) {
 			ctx.Request().Username = "Bearer"
 			ctx.Request().Password = makeToken(
 				&token.IdentityToken{Identity: []string{"color=blue", "@source:type=test"}},
-				jwt.SigningMethodES256,
 				k,
 				kid1,
 			)
@@ -305,7 +301,6 @@ func TestAuthenticateRequest(t *testing.T) {
 				Name: "x-a3s-token",
 				Value: makeToken(
 					&token.IdentityToken{Identity: []string{"color=blue", "@source:type=test"}},
-					jwt.SigningMethodES256,
 					k,
 					kid1,
 				),
@@ -325,7 +320,6 @@ func TestAuthenticateRequest(t *testing.T) {
 			ctx.Request().Username = "Bearer"
 			ctx.Request().Password = makeToken(
 				&token.IdentityToken{Identity: []string{"color=blue", "@source:type=test"}},
-				jwt.SigningMethodES256,
 				k2,
 				kid1,
 			)
@@ -375,7 +369,6 @@ func TestHandleFederatedToken(t *testing.T) {
 					RegisteredClaims: jwt.RegisteredClaims{Issuer: "iss"},
 					Identity:         []string{"@source:type=test"},
 				},
-				jwt.SigningMethodES256,
 				k2,
 				kid1,
 			)
@@ -392,7 +385,6 @@ func TestHandleFederatedToken(t *testing.T) {
 					RegisteredClaims: jwt.RegisteredClaims{Issuer: "*"},
 					Identity:         []string{"@source:type=test"},
 				},
-				jwt.SigningMethodES256,
 				k2,
 				kid1,
 			)
@@ -410,7 +402,6 @@ func TestHandleFederatedToken(t *testing.T) {
 					RegisteredClaims: jwt.RegisteredClaims{Issuer: "b"},
 					Identity:         []string{"@source:type=test"},
 				},
-				jwt.SigningMethodES256,
 				k2,
 				kid1,
 			)
@@ -450,7 +441,6 @@ func TestHandleFederatedToken(t *testing.T) {
 					RegisteredClaims: jwt.RegisteredClaims{Issuer: ts.URL},
 					Identity:         []string{"@source:type=test"},
 				},
-				jwt.SigningMethodES256,
 				k,
 				kid1,
 			)
@@ -484,7 +474,6 @@ func TestHandleFederatedToken(t *testing.T) {
 					RegisteredClaims: jwt.RegisteredClaims{Issuer: ts.URL},
 					Identity:         []string{"@source:type=test"},
 				},
-				jwt.SigningMethodES256,
 				k,
 				kid1,
 			)
@@ -521,7 +510,6 @@ func TestOAuthApplicationTokens(t *testing.T) {
 						"@oauthapp:namespace=" + namespace,
 					},
 				},
-				jwt.SigningMethodES256,
 				k,
 				kid,
 			)
@@ -572,7 +560,6 @@ func TestOAuthApplicationTokens(t *testing.T) {
 					RegisteredClaims: jwt.RegisteredClaims{Issuer: "https://a3s.test/oauth/L29yZ3MvYWNtZQ"},
 					Identity:         []string{"@source:type=test", "@oauthapp:id=1", "@oauthapp:namespace=/orgs/acme"},
 				},
-				jwt.SigningMethodES256,
 				k2,
 				kid,
 			)
@@ -601,7 +588,6 @@ func TestOAuthApplicationTokens(t *testing.T) {
 					RegisteredClaims: jwt.RegisteredClaims{Issuer: "https://a3s.test/oauth/L29yZ3MvYWNtZQ"},
 					Identity:         []string{"@source:type=test"},
 				},
-				jwt.SigningMethodES256,
 				k,
 				kid,
 			)

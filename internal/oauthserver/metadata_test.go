@@ -1,12 +1,15 @@
 package oauthserver
 
 import (
+	"crypto/elliptic"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/go-zoo/bone"
+	"go.acuvity.ai/a3s/pkgs/token"
 )
 
 func TestOpenIDConfigurationServedOnBothDiscoveryPaths(t *testing.T) {
@@ -137,4 +140,24 @@ func TestOpenIDConfigurationRoutingThroughMux(t *testing.T) {
 	mux.ServeHTTP(recorder, request)
 
 	assertOAuthJSONField(t, recorder, http.StatusMethodNotAllowed, "error_description", "token endpoint only accepts POST")
+}
+
+func TestOpenIDConfigurationAdvertisesTheSigningKeyAlgorithm(t *testing.T) {
+	// Discovery must advertise the algorithm matching the signing key curve:
+	// a P-384 key signs ES384, and strict OIDC clients reject an ID Token
+	// signed with an algorithm discovery does not advertise.
+	jwks := token.NewJWKS()
+	cert, key := makeTestECCert(t, elliptic.P384())
+	if err := jwks.AppendWithPrivate(cert, key); err != nil {
+		t.Fatalf("AppendWithPrivate() error = %v", err)
+	}
+
+	oauth, _ := NewOAuth(nil, &fakeManipulator{}, jwks, "https://issuer.example", testA3SAudience, 5*time.Minute, testRefreshValidity, &fakeRevocations{})
+	handler := NewHTTPHandler(oauth, "")
+
+	request := httptest.NewRequest(http.MethodGet, "/.well-known/openid-configuration/oauth", nil)
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+
+	assertOAuthJSONField(t, recorder, http.StatusOK, "id_token_signing_alg_values_supported", []any{"ES384"})
 }
