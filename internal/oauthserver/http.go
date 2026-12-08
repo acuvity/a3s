@@ -13,6 +13,7 @@ import (
 	"github.com/go-zoo/bone"
 	"github.com/gofrs/uuid"
 	"go.acuvity.ai/a3s/pkgs/api"
+	"go.acuvity.ai/a3s/pkgs/token"
 	"go.acuvity.ai/bahamut"
 )
 
@@ -32,8 +33,8 @@ const (
 	// subject claim is not pairwise per client.
 	subjectTypePublic = "public"
 
-	// signingAlgES256 is the algorithm the a3s token machinery uses to sign
-	// the JWTs advertised through jwks_uri.
+	// signingAlgES256 is the algorithm advertised for ID tokens when no
+	// signing key is configured yet.
 	signingAlgES256 = "ES256"
 )
 
@@ -401,8 +402,26 @@ func (h *HTTPHandler) handleOpenIDConfiguration(w http.ResponseWriter, req *http
 		authorizationServerMetadata:      h.serverMetadata(namespace),
 		UserinfoEndpoint:                 h.oauth.issuerForNamespace(namespace) + "/userinfo",
 		SubjectTypesSupported:            []string{subjectTypePublic},
-		IDTokenSigningAlgValuesSupported: []string{signingAlgES256},
+		IDTokenSigningAlgValuesSupported: []string{h.idTokenSigningAlg()},
 	})
+}
+
+// idTokenSigningAlg returns the algorithm ID tokens are signed with: the one
+// matching the curve of the current signing key. It falls back to ES256 when
+// no signing key is configured, or when its curve has no supported algorithm.
+func (h *HTTPHandler) idTokenSigningAlg() string {
+
+	key := h.oauth.jwks.GetLastWithPrivate()
+	if key == nil {
+		return signingAlgES256
+	}
+
+	method, err := token.SigningMethod(key.PrivateKey())
+	if err != nil {
+		return signingAlgES256
+	}
+
+	return method.Alg()
 }
 
 func (h *HTTPHandler) serverMetadata(namespace string) authorizationServerMetadata {

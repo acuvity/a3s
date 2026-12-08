@@ -2,6 +2,7 @@ package token
 
 import (
 	"crypto"
+	"crypto/ecdsa"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
@@ -218,7 +219,12 @@ func (t *IdentityToken) JWT(key crypto.PrivateKey, kid string, issuer string, au
 
 	t.Identity = append(t.Identity, t.derivedClaims()...)
 
-	j := jwt.NewWithClaims(jwt.SigningMethodES256, t)
+	method, err := SigningMethod(key)
+	if err != nil {
+		return "", err
+	}
+
+	j := jwt.NewWithClaims(method, t)
 
 	if kid != "" {
 		j.Header["kid"] = kid
@@ -227,6 +233,30 @@ func (t *IdentityToken) JWT(key crypto.PrivateKey, kid string, issuer string, au
 	sort.Strings(t.Identity)
 
 	return j.SignedString(key)
+}
+
+// SigningMethod returns the ECDSA signing method matching the curve of
+// the given key, so a token is signed with the algorithm its key curve
+// dictates: P-256 signs ES256, P-384 signs ES384 and P-521 signs ES512. It
+// returns an error when the key is not an ECDSA private key on one of those
+// curves.
+func SigningMethod(key crypto.PrivateKey) (jwt.SigningMethod, error) {
+
+	ecKey, ok := key.(*ecdsa.PrivateKey)
+	if !ok || ecKey == nil {
+		return nil, fmt.Errorf("unable to derive signing method: %T is not an ECDSA private key", key)
+	}
+
+	switch ecKey.Curve.Params().BitSize {
+	case 256:
+		return jwt.SigningMethodES256, nil
+	case 384:
+		return jwt.SigningMethodES384, nil
+	case 521:
+		return jwt.SigningMethodES512, nil
+	default:
+		return nil, fmt.Errorf("unable to derive signing method: unsupported curve %s", ecKey.Curve.Params().Name)
+	}
 }
 
 // derivedClaims returns the @ claims JWT derives from the token fields. It

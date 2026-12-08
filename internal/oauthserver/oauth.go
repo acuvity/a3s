@@ -675,9 +675,14 @@ func (o *OAuth) signIDToken(
 		claims["nonce"] = nonce
 	}
 
+	method, err := token.SigningMethod(key.PrivateKey())
+	if err != nil {
+		return "", 0, err
+	}
+
 	// The header keeps the default JWT type. An ID Token is not an access
 	// token, so the RFC 9068 at+jwt type would be wrong here.
-	j := jwt.NewWithClaims(jwt.SigningMethodES256, claims)
+	j := jwt.NewWithClaims(method, claims)
 	if key.KID != "" {
 		j.Header["kid"] = key.KID
 	}
