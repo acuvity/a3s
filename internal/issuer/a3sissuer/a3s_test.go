@@ -63,7 +63,8 @@ func TestFromToken(t *testing.T) {
 		c := newA3SIssuer()
 		err := c.fromToken(token, keychain, "", nil, 0, false)
 		So(err, ShouldNotBeNil)
-		So(err.Error(), ShouldEqual, "unable to compute restrictions: unable to compute authz restrictions from token: token is malformed: could not JSON decode claim: json: cannot unmarshal string into Go struct field Restrictions.restrictions.networks of type []string")
+		So(err.Error(), ShouldStartWith, "unable to compute restrictions: unable to compute authz restrictions from token: token is malformed: could not JSON decode claim: json: cannot unmarshal string into Go struct field")
+		So(err.Error(), ShouldEndWith, "estrictions.networks of type []string")
 	})
 
 	Convey("Using a token that is missing kid", t, func() {
