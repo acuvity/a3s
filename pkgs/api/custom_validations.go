@@ -208,6 +208,10 @@ func ValidateIssue(iss *Issue) error {
 		if iss.InputSAML == nil {
 			return makeErr("inputSAML", "You must set inputSAML for the requested sourceType")
 		}
+	case IssueSourceTypeOAuth2:
+		if iss.InputOAuth2 == nil {
+			return makeErr("inputOAuth2", "You must set inputOAuth2 for the requested sourceType")
+		}
 	}
 
 	return nil

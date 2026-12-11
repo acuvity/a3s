@@ -1077,6 +1077,32 @@ func TestValidateIssue(t *testing.T) {
 			false,
 			nil,
 		},
+		{
+			"test oauth2 missing",
+			func(*testing.T) args {
+				return args{
+					&Issue{
+						SourceType:  IssueSourceTypeOAuth2,
+						InputOAuth2: nil,
+					},
+				}
+			},
+			true,
+			nil,
+		},
+		{
+			"test oauth2 present",
+			func(*testing.T) args {
+				return args{
+					&Issue{
+						SourceType:  IssueSourceTypeOAuth2,
+						InputOAuth2: &IssueOAuth2{},
+					},
+				}
+			},
+			false,
+			nil,
+		},
 	}
 
 	for _, tt := range tests {
