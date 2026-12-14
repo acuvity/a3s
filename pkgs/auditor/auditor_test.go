@@ -66,10 +66,7 @@ func TestAudit(t *testing.T) {
 				Operation: elemental.OperationCreate,
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Namespace: "testNamespace",
-				ClaimsMap: map[string]string{
-					"something": "else",
-					"a":         "token",
-				},
+				Claims:    []string{"something=else", "a=token"},
 			})
 		})
 
@@ -110,10 +107,7 @@ func TestAudit(t *testing.T) {
 				Operation: elemental.OperationCreate,
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Namespace: "testNamespace",
-				ClaimsMap: map[string]string{
-					"something": "else",
-					"a":         "token",
-				},
+				Claims:    []string{"something=else", "a=token"},
 			})
 		})
 
@@ -151,10 +145,7 @@ func TestAudit(t *testing.T) {
 				Operation: elemental.OperationCreate,
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Namespace: "testNamespace",
-				ClaimsMap: map[string]string{
-					"something": "else",
-					"a":         "token",
-				},
+				Claims:    []string{"something=else", "a=token"},
 			})
 		})
 
@@ -219,11 +210,8 @@ func TestAudit(t *testing.T) {
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Name:      "/something/testName",
 				Namespace: "/something",
-				ClaimsMap: map[string]string{
-					"something": "else",
-					"a":         "token",
-				},
-				Diff: createDiff(original, updated),
+				Claims:    []string{"something=else", "a=token"},
+				Diff:      createDiff(original, updated),
 			})
 		})
 
@@ -275,11 +263,8 @@ func TestAudit(t *testing.T) {
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Name:      "/something/testName",
 				Namespace: "/something",
-				ClaimsMap: map[string]string{
-					"something": "else",
-					"a":         "token",
-				},
-				Diff: "",
+				Claims:    []string{"something=else", "a=token"},
+				Diff:      "",
 			})
 		})
 
@@ -330,11 +315,8 @@ func TestAudit(t *testing.T) {
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Name:      "/something/testName",
 				Namespace: "/something",
-				ClaimsMap: map[string]string{
-					"something": "else",
-					"a":         "token",
-				},
-				Diff: "",
+				Claims:    []string{"something=else", "a=token"},
+				Diff:      "",
 			})
 		})
 
@@ -374,11 +356,8 @@ func TestAudit(t *testing.T) {
 				Operation: elemental.OperationCreate,
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Namespace: "testNamespace",
-				ClaimsMap: map[string]string{
-					"something": "else",
-					"a":         "token",
-				},
-				Error: err.Error(),
+				Claims:    []string{"something=else", "a=token"},
+				Error:     err.Error(),
 			})
 		})
 
@@ -474,9 +453,7 @@ func TestAudit(t *testing.T) {
 				Operation: elemental.OperationCreate,
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Namespace: "testNamespace",
-				ClaimsMap: map[string]string{
-					"a": "token",
-				},
+				Claims:    []string{"a=token"},
 			})
 		})
 
@@ -514,7 +491,7 @@ func TestAudit(t *testing.T) {
 				Operation: elemental.OperationCreate,
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Namespace: "testNamespace",
-				ClaimsMap: map[string]string{},
+				Claims:    []string{},
 			})
 		})
 
