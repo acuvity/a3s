@@ -31,9 +31,11 @@ type AuditMessage struct {
 	ID        string
 	Name      string
 	Namespace string
-	ClaimsMap map[string]string
-	Diff      string
-	Error     string
+	// Claims holds every claim of the request, as "key=value" strings,
+	// including repeated keys (e.g. several groups).
+	Claims []string
+	Diff   string
+	Error  string
 }
 
 // Auditor outlines what an auditor contains.
@@ -93,7 +95,7 @@ func (a *Auditor) Audit(bctx bahamut.Context, err error) {
 		Operation: bctx.Request().Operation,
 		Identity:  bctx.Request().Identity,
 		Namespace: bctx.Request().Namespace,
-		ClaimsMap: bctx.ClaimsMap(),
+		Claims:    bctx.Claims(),
 	}
 
 	if err != nil {
@@ -114,7 +116,12 @@ func (a *Auditor) Audit(bctx bahamut.Context, err error) {
 						break
 					}
 
-					msg.ClaimsMap[m[:i]] = m[i+1:]
+					// A metadata entry overrides every claim with the same key.
+					key, value := m[:i], m[i+1:]
+					msg.Claims = slices.DeleteFunc(msg.Claims, func(c string) bool {
+						return strings.HasPrefix(c, key+"=")
+					})
+					msg.Claims = append(msg.Claims, key+"="+value)
 					break
 				}
 			}
