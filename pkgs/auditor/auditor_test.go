@@ -66,6 +66,7 @@ func TestAudit(t *testing.T) {
 				Operation: elemental.OperationCreate,
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Namespace: "testNamespace",
+				Claims:    []string{"something=else", "a=token"},
 				ClaimsMap: map[string]string{
 					"something": "else",
 					"a":         "token",
@@ -110,6 +111,7 @@ func TestAudit(t *testing.T) {
 				Operation: elemental.OperationCreate,
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Namespace: "testNamespace",
+				Claims:    []string{"something=else", "a=token"},
 				ClaimsMap: map[string]string{
 					"something": "else",
 					"a":         "token",
@@ -151,6 +153,7 @@ func TestAudit(t *testing.T) {
 				Operation: elemental.OperationCreate,
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Namespace: "testNamespace",
+				Claims:    []string{"something=else", "a=token"},
 				ClaimsMap: map[string]string{
 					"something": "else",
 					"a":         "token",
@@ -219,6 +222,7 @@ func TestAudit(t *testing.T) {
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Name:      "/something/testName",
 				Namespace: "/something",
+				Claims:    []string{"something=else", "a=token"},
 				ClaimsMap: map[string]string{
 					"something": "else",
 					"a":         "token",
@@ -275,6 +279,7 @@ func TestAudit(t *testing.T) {
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Name:      "/something/testName",
 				Namespace: "/something",
+				Claims:    []string{"something=else", "a=token"},
 				ClaimsMap: map[string]string{
 					"something": "else",
 					"a":         "token",
@@ -330,6 +335,7 @@ func TestAudit(t *testing.T) {
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Name:      "/something/testName",
 				Namespace: "/something",
+				Claims:    []string{"something=else", "a=token"},
 				ClaimsMap: map[string]string{
 					"something": "else",
 					"a":         "token",
@@ -374,6 +380,7 @@ func TestAudit(t *testing.T) {
 				Operation: elemental.OperationCreate,
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Namespace: "testNamespace",
+				Claims:    []string{"something=else", "a=token"},
 				ClaimsMap: map[string]string{
 					"something": "else",
 					"a":         "token",
@@ -440,6 +447,76 @@ func TestAudit(t *testing.T) {
 			So(msg, ShouldBeNil)
 		})
 
+		Convey("When a request is audited with several values for a claim", func() {
+
+			audit := NewAuditor(api.Manager(), pubsub)
+
+			notification.Subscribe(ctx, pubsub, NotificationAudit, h)
+
+			bctx := bahamut.NewContext(ctx,
+				&elemental.Request{
+					Operation: elemental.OperationCreate,
+					Identity:  elemental.MakeIdentity("testName", "testCategory"),
+					Namespace: "testNamespace",
+				},
+			)
+			bctx.SetClaims([]string{"email=a@b.c", "group=a", "group=b", "group=c"})
+
+			audit.Audit(bctx, nil)
+
+			var msg *notification.Message
+			select {
+			case msg = <-recvmsg:
+			case <-time.After(300 * time.Millisecond):
+				panic("test did not get response in time")
+			}
+
+			So(msg, ShouldNotBeNil)
+
+			var sentMsg *AuditMessage
+			So(mapstructure.Decode(msg.Data, &sentMsg), ShouldBeNil)
+
+			So(sentMsg.Claims, ShouldResemble, []string{"email=a@b.c", "group=a", "group=b", "group=c"})
+		})
+
+		Convey("When a request is audited with metadata claims overriding the caller claims", func() {
+
+			audit := NewAuditor(api.Manager(), pubsub)
+
+			notification.Subscribe(ctx, pubsub, NotificationAudit, h)
+
+			bctx := bahamut.NewContext(ctx,
+				&elemental.Request{
+					Operation: elemental.OperationCreate,
+					Identity:  elemental.MakeIdentity("testName", "testCategory"),
+					Namespace: "testNamespace",
+				},
+			)
+			bctx.SetClaims([]string{"@org=x", "group=caller", "email=caller@b.c"})
+			bctx.SetMetadata(MetadataKeyAudit, []string{"email=a@b.c", "group=a", "group=b"})
+
+			audit.Audit(bctx, nil)
+
+			var msg *notification.Message
+			select {
+			case msg = <-recvmsg:
+			case <-time.After(300 * time.Millisecond):
+				panic("test did not get response in time")
+			}
+
+			So(msg, ShouldNotBeNil)
+
+			var sentMsg *AuditMessage
+			So(mapstructure.Decode(msg.Data, &sentMsg), ShouldBeNil)
+
+			So(sentMsg.Claims, ShouldResemble, []string{"@org=x", "email=a@b.c", "group=a", "group=b"})
+			So(sentMsg.ClaimsMap, ShouldResemble, map[string]string{
+				"@org":  "x",
+				"email": "a@b.c",
+				"group": "b",
+			})
+		})
+
 		Convey("When a request is audited with malformed metadata claims", func() {
 
 			audit := NewAuditor(api.Manager(), pubsub)
@@ -474,6 +551,7 @@ func TestAudit(t *testing.T) {
 				Operation: elemental.OperationCreate,
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Namespace: "testNamespace",
+				Claims:    []string{"a=token"},
 				ClaimsMap: map[string]string{
 					"a": "token",
 				},
@@ -514,6 +592,7 @@ func TestAudit(t *testing.T) {
 				Operation: elemental.OperationCreate,
 				Identity:  elemental.MakeIdentity("testName", "testCategory"),
 				Namespace: "testNamespace",
+				Claims:    []string{},
 				ClaimsMap: map[string]string{},
 			})
 		})
