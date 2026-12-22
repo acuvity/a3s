@@ -10,6 +10,7 @@ import (
 
 	"github.com/andreyvit/diff"
 	"github.com/mitchellh/mapstructure"
+	"go.acuvity.ai/a3s/pkgs/claims"
 	"go.acuvity.ai/a3s/pkgs/notification"
 	"go.acuvity.ai/bahamut"
 	"go.acuvity.ai/elemental"
@@ -31,9 +32,12 @@ type AuditMessage struct {
 	ID        string
 	Name      string
 	Namespace string
-	ClaimsMap map[string]string
+	Claims    []string
 	Diff      string
 	Error     string
+
+	// Deprecated: use Claims
+	ClaimsMap map[string]string
 }
 
 // Auditor outlines what an auditor contains.
@@ -93,6 +97,7 @@ func (a *Auditor) Audit(bctx bahamut.Context, err error) {
 		Operation: bctx.Request().Operation,
 		Identity:  bctx.Request().Identity,
 		Namespace: bctx.Request().Namespace,
+		Claims:    bctx.Claims(),
 		ClaimsMap: bctx.ClaimsMap(),
 	}
 
@@ -103,21 +108,30 @@ func (a *Auditor) Audit(bctx bahamut.Context, err error) {
 	if obj := bctx.Metadata(MetadataKeyAudit); obj != nil {
 		switch metadata := obj.(type) {
 		case []string:
+			var k, v string
+			keys := make(map[string]struct{}, len(metadata))
+			overrides := make([]string, 0, len(metadata))
+
 			for _, m := range metadata {
-				for i := 0; i < len(m); i++ {
-					if m[i] != '=' {
+				if err := claims.Split(m, &k, &v); err != nil {
+					slog.Error("Invalid claim in audit metadata", "metadata", m, err)
+					continue
+				}
+				keys[k] = struct{}{}
+				overrides = append(overrides, m)
+				msg.ClaimsMap[k] = v
+			}
+
+			kept := msg.Claims[:0] // bctx.Claims() returns a copy
+			for _, c := range msg.Claims {
+				if err := claims.Split(c, &k, &v); err == nil {
+					if _, ok := keys[k]; ok {
 						continue
 					}
-
-					if i+1 >= len(m) {
-						slog.Error("Missing value in metadata", "metadata", m)
-						break
-					}
-
-					msg.ClaimsMap[m[:i]] = m[i+1:]
-					break
 				}
+				kept = append(kept, c)
 			}
+			msg.Claims = append(kept, overrides...)
 
 		default:
 			slog.Error("Unsupported type for metadata", "metadata", metadata)
